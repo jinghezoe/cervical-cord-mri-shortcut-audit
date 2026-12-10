@@ -1,0 +1,22 @@
+{
+ "sci_control": {
+  "n_subjects": 62,
+  "spearman_logit_vs_main_run_repeat0": 1.0,
+  "n_hardware_positive": 10,
+  "spearman_cam_hw_share_vs_main_run": 1.0,
+  "mean_cam_hw_share_refit": 0.482,
+  "mean_cam_hw_share_main_run": 0.482
+ },
+ "sci_csm": {
+  "n_subjects": 49,
+  "spearman_logit_vs_main_run_repeat0": 1.0,
+  "n_hardware_positive": 29,
+  "spearman_cam_hw_share_vs_main_run": 1.0,
+  "mean_cam_hw_share_refit": 0.226,
+  "mean_cam_hw_share_main_run": 0.226
+ },
+ "protocol": "results/mri_dl_prereg_amendment9.json",
+ "device": "mps",
+ "torch": "2.15.0",
+ "minutes": 2.2
+}

@@ -42,6 +42,8 @@ Each step writes its outputs under `results/` and later steps read them. Model w
 | 13. CSpineSeg matched cohort and analyses | `python src/cspine_analysis_c.py`, then `python src/cspine_analysis_ab.py <step>` for `precision rows extract rad inputs net analyse` | `results/mri_cspineseg/analysis_c.json`, `analysis_ab.json` |
 | 14. Amendment 8 | `python src/mri_amend8.py cv_meta`, `cv_rad`, `analyse_a`, `qc_analyse` | `results/mri_cspineseg/amendment8_partA.json`, `results/mri_dl/amendment8_partB.json` |
 | 15. Figures | `python src/mri_flow_figure.py`, `mri_dl_figures.py`, `mri_reseg_radiomics_figures.py`, `cspine_figure.py` | `results/mri_dl/fig_*.pdf/png`, `results/mri_cspineseg/fig_cspineseg_hardware.*` |
+| 16. Group-averaged Grad-CAM (amendment 9, display only) | `python src/mri_gradcam_group.py` | `results/mri_dl/gradcam_group_maps.npz`, `gradcam_group_fidelity.json` (included) |
+| 17. Revised figures 1–5 | `python src/mri_figures_v5.py` | `results/mri_figures_v5/fig1–5.pdf/png` |
 
 `src/evaluate_mri.py`, `src/mri_ml.py` and `src/mri_hardware_cv.py` hold functions imported by step 3 and do not need to be run on their own. `python src/mri_amend8.py qc_build` rebuilds the reading packages for the mask quality review; `qc_analyse` reads the returned scores included here.
 
