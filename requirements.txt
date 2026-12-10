@@ -1,0 +1,18 @@
+# Python 3.13 (tested with 3.13.9 on macOS, Apple silicon)
+numpy==2.5.4
+scipy==1.18.1
+pandas==3.0.6
+scikit-learn==1.9.1
+statsmodels==0.15.0
+matplotlib==3.11.2
+nibabel==5.4.2
+joblib==1.6.0
+pillow==13.0.0
+torch==2.15.0
+torchvision==0.29.2
+SimpleITK==2.5.7
+h2o==3.46.0.12          # needs a Java runtime (tested with OpenJDK 22)
+# PyRadiomics 3.1.0 is installed from its source tag:
+#   pip install --no-build-isolation git+https://github.com/AIM-Harvard/pyradiomics@v3.1.0
+# Spinal Cord Toolbox 7.3 (external program, not a pip package) is needed for re-segmentation
+# (src/mri_dl_reseg.py) and for the CSpineSeg cord masks (src/cspine_cord.py). Set SCT_DIR to its install folder.

@@ -1,0 +1,29 @@
+{
+  "title": "Amendment 3 to results/mri_dl_prereg.json: uniform re-segmentation of the cord",
+  "date": "2026-11-12",
+  "parent_protocol_sha256": "425682af8f32ee438581cc591a5e10b0e43b82e3387f8694493428cfedf15976",
+  "amendment1_sha256": "c03c101b2b8c6b68a09e0a41f250a92619c93c1d9cf83856b07bda27109b43e5",
+  "amendment2_sha256": "125a39a3e4be8d298e37c0a6044bcf01f369e02959e935a1094c47a9008b9a46",
+  "status": "written after amendment 2 results had been seen and before any re-segmentation was run; exploratory",
+  "reason": "Under amendment 2 the binary dataset cord mask alone separated SCI from controls (AUROC 0.951) and from CSM (0.970), and a single post hoc roughness index (median absolute slice-to-slice change in axial cord area divided by median area) separated SCI from CSM with AUROC 0.923 while not differing between CSM with and without hardware (0.52). The dataset masks were produced by the data providers with a T1/T2 fusion procedure that, by their account, failed intermittently near metal. This amendment asks whether the mask differences remain when every subject is segmented by one fixed, automatic, T2-only procedure.",
+  "segmentation": {
+    "software": "Spinal Cord Toolbox 7.3 (official release installer), CPU",
+    "command": "sct_deepseg spinalcord -i MAVT2N4.nii -o <subject>_seg.nii.gz (default settings; contrast-agnostic cord model; model version recorded at run time)",
+    "input": "MAVT2N4.nii of each of the 99 analysed subjects (50 control, 37 CSM, 12 SCI), read-only; no T1, no dataset mask, no vertebral labels are given to the segmenter",
+    "manual_correction": "none",
+    "failures": "a subject is flagged as a segmentation failure if the output is empty or its Dice with the dataset mask is below 0.5; flagged subjects are listed and kept in the primary analysis with the mask as produced; a sensitivity analysis excludes them",
+    "output": "results/mri_dl/reseg/<subject>_seg.nii.gz (derived, regenerable)"
+  },
+  "analyses": {
+    "A1_agreement": "Dice and absolute volume difference between dataset mask and new mask, summarised by group; Dice also computed within the rows of hardware levels +-1 for hardware-positive subjects",
+    "A2_roughness": "the same roughness index computed on the new masks (primary: whole mask extent; secondary: restricted to the axial slices covered by the dataset mask, and further excluding hardware levels +-1 in hardware-positive subjects). AUROC with SCI as positive class for SCI vs control, SCI vs CSM, SCI vs CSM among hardware-positive subjects; AUROC for CSM with vs without hardware. 95% CI from 2000 class-stratified subject bootstraps, seed 20261113. The dataset-mask roughness is re-reported with the same bootstrap for comparison",
+    "A3_network": "three conditions identical to existing ones except that the dilated cord mask comes from the new segmentation (cropped with the same crop position as before, so image intensities are unchanged): mask_only_sct, cord_only_const_sct, cord_only_hwmasked_const_sct. Subjects, folds, seeds, model, training, metrics and bootstrap as in the protocol; no occlusion or Grad-CAM. Paired contrasts mask_only minus mask_only_sct and cord_only_const minus cord_only_const_sct with the protocol bootstrap"
+  },
+  "interpretation_rules": [
+    "R1 pipeline-attributable: new-mask roughness AUROC for SCI vs CSM below 0.65 or with 95% CI including 0.5 -> the roughness difference in the dataset masks is attributed mainly to how those masks were produced",
+    "R2 reproduced: new-mask roughness AUROC for SCI vs CSM at least 0.80 with CI lower bound above 0.60 -> an independent segmenter reproduces the difference; this is consistent with real cord shape change in SCI but also with image-level differences (metal artifact, image quality) that affect any segmenter; the two cannot be separated with these data",
+    "R3 intermediate: anything between R1 and R2 is reported as partly attributable, without a directional claim",
+    "R4 mask_only_sct AUROC with CI lower bound above 0.5 -> the outline from an independent segmentation still carries group information, so cord-only inputs still cannot be read as tissue signal; a drop of at least 0.10 from mask_only with paired CI excluding 0 -> part of the mask_only signal came from the dataset segmentation procedure",
+    "none of these results is evidence of clinical usefulness or of a lesion-specific imaging signal"
+  ]
+}

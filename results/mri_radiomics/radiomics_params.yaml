@@ -1,0 +1,31 @@
+# PyRadiomics settings for the method-matched radiomics audit (amendment 4).
+# Image types and feature classes follow the description in Sharafi et al. 2024 as far as it can be
+# reconstructed (original image plus wavelet and simple intensity filters); exact settings were not reported.
+imageType:
+  Original: {}
+  Wavelet: {}
+  Square: {}
+  SquareRoot: {}
+  Logarithm: {}
+  Exponential: {}
+  Gradient: {}
+featureClass:
+  shape:
+  firstorder:
+  glcm:
+  glrlm:
+  glszm:
+  gldm:
+  ngtdm:
+setting:
+  binWidth: 25
+  normalize: true
+  normalizeScale: 100
+  resampledPixelSpacing:
+  interpolator: sitkBSpline
+  label: 1
+  force2D: false
+  geometryTolerance: 0.0001
+  correctMask: true
+  minimumROIDimensions: 2
+  minimumROISize: 50

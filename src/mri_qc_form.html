@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cord mask review __PKG__ / 脊髓掩膜评估 __PKG__</title>
+<style>
+  :root { --bg:#fff; --fg:#111; --mute:#555; --line:#bbb; --sel:#111; --selfg:#fff; --warn:#7a0000; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.4 Arial, Helvetica, "PingFang SC", "Microsoft YaHei", sans-serif; background:var(--bg); color:var(--fg); }
+  header { display:flex; gap:10px; align-items:center; padding:8px 16px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header b { font-size:18px; min-width:70px; }
+  main { display:flex; gap:16px; padding:12px 16px; align-items:flex-start; }
+  #imgbox { flex:1 1 auto; min-width:0; }
+  #img { display:block; max-width:100%; max-height:calc(100vh - 110px); border:1px solid var(--line); background:#000; }
+  .panel { flex:0 0 330px; }
+  fieldset { border:1px solid var(--line); margin:0 0 10px; padding:8px 10px; }
+  legend { color:var(--mute); font-size:13px; }
+  .btns { display:flex; flex-direction:column; gap:6px; }
+  .btns.row { flex-direction:row; flex-wrap:wrap; }
+  button { padding:7px 10px; border:1px solid var(--sel); background:var(--bg); color:var(--fg); cursor:pointer; font:inherit; text-align:left; }
+  button.on { background:var(--sel); color:var(--selfg); }
+  button.primary { background:var(--sel); color:var(--selfg); }
+  input[type=number] { width:80px; font:inherit; padding:3px; }
+  textarea { width:100%; height:44px; font:inherit; }
+  .muted { color:var(--mute); font-size:12px; }
+  #warn { color:var(--warn); font-weight:bold; display:none; padding:6px 16px; border-bottom:1px solid var(--line); }
+  #grid { display:flex; flex-wrap:wrap; gap:2px; margin-top:8px; max-height:140px; overflow:auto; }
+  #grid span { width:10px; height:10px; border:1px solid var(--line); cursor:pointer; }
+  #grid span.done { background:#777; } #grid span.cur { outline:2px solid #000; }
+  @media (max-width: 900px) { main { flex-direction:column; } .panel { flex-basis:auto; width:100%; } }
+</style>
+</head>
+<body>
+<header>
+  <b id="code">-</b><span id="pos" class="muted"></span>
+  <button onclick="go(-1)">&larr; Prev 上一张</button>
+  <button onclick="go(1)">Next 下一张 &rarr;</button>
+  <button onclick="nextOpen()">Next unread 下一张未读</button>
+  <button class="primary" onclick="exportCsv()">Export CSV 导出</button>
+  <button onclick="document.getElementById('imp').click()">Import CSV 导入</button>
+  <input type="file" id="imp" accept=".csv,text/csv" style="display:none">
+  <span id="count" class="muted"></span>
+  <span id="unexp" style="color:var(--warn);font-weight:bold"></span>
+  <span class="muted"><a href="cover.html" target="_blank">Instructions and scale 说明与评分标准</a></span>
+</header>
+<div id="warn">Browser storage is unavailable: answers will be lost when this page closes. Export the CSV before closing. 浏览器无法保存进度：关闭页面前务必导出 CSV。</div>
+<main>
+  <div id="imgbox"><img id="img" alt="montage"></div>
+  <div class="panel">
+    <fieldset><legend>Boundary accuracy 边界准确度 (keys 4 / 3 / 2 / 1)</legend>
+      <div class="btns" id="cat">
+        <button data-v="4">4 Follows the cord boundary throughout 全程贴合脊髓边界</button>
+        <button data-v="3">3 Minor local deviations 局部轻微偏差</button>
+        <button data-v="2">2 Clear errors over at most two levels 明显错误，不超过两个椎体节段</button>
+        <button data-v="1">1 Errors over more than two levels or unusable 超过两个节段的错误或不可用</button>
+      </div>
+    </fieldset>
+    <fieldset><legend>Errors seen 所见错误 (any number 可多选; keys O / M / J / H)</legend>
+      <div class="btns" id="loc">
+        <button data-v="outside">O Includes CSF or tissue outside the cord 包含脑脊液或脊髓外组织</button>
+        <button data-v="misses">M Misses part of the cord 漏掉部分脊髓</button>
+        <button data-v="jagged">J Jagged or step-like edge along the cord 沿脊髓的边缘锯齿状或台阶状</button>
+        <button data-v="hardware">H Error at or next to hardware 错误位于内固定处或其旁</button>
+      </div>
+    </fieldset>
+    <fieldset><legend>Note 备注 (optional 可选)</legend><textarea id="note"></textarea></fieldset>
+    <div class="muted">Enter = next unread 下一张未读 · ← → = previous / next 上一张 / 下一张. <span id="saved"></span></div>
+    <div id="grid"></div>
+  </div>
+</main>
+<script>
+"use strict";
+var CODES = __CODES__, PKG = "__PKG__", STORE = "mri_mask_qc_" + PKG + "_v1";
+var store = null;
+try { window.localStorage.setItem(STORE + "_test", "1"); window.localStorage.removeItem(STORE + "_test"); store = window.localStorage; } catch (e) { store = null; }
+var ans = {}, unexported = 0, BACKUP_EVERY = 25;
+if (store) {
+  try { ans = JSON.parse(store.getItem(STORE) || "{}") || {}; } catch (e) { ans = {}; }
+  unexported = parseInt(store.getItem(STORE + "_unexported") || "0", 10) || 0;
+}
+else { document.getElementById("warn").style.display = "block"; }
+var i = 0;
+function $(id) { return document.getElementById(id); }
+function cur() { return ans[CODES[i]] || {}; }
+function setField(k, v) {
+  var a = ans[CODES[i]] || {};
+  if (k === "flag") { var f = (a.flags || "").split(";").filter(Boolean), p = f.indexOf(v); if (p < 0) f.push(v); else f.splice(p, 1); a.flags = f.sort().join(";"); }
+  else a[k] = v;
+  var empty = !a.category && !a.flags && !a.note;
+  if (empty) delete ans[CODES[i]]; else ans[CODES[i]] = a;
+  if (k === "category") unexported++;
+  persist(); paint();
+  if (k === "category" && unexported >= BACKUP_EVERY) exportCsv(true);
+}
+function persist() {
+  if (!store) return;
+  try { store.setItem(STORE, JSON.stringify(ans)); store.setItem(STORE + "_unexported", String(unexported)); $("saved").textContent = "Saved 已保存"; }
+  catch (e) { $("saved").textContent = "Save failed 保存失败 - export now 请立即导出"; }
+}
+function paint() {
+  var a = cur();
+  [].forEach.call($("cat").children, function (b) { b.className = b.getAttribute("data-v") === a.category ? "on" : ""; });
+  [].forEach.call($("loc").children, function (b) { b.className = (a.flags || "").split(";").indexOf(b.getAttribute("data-v")) >= 0 ? "on" : ""; });
+  var n = 0; for (var k in ans) { if (ans[k].category) n++; }
+  $("count").textContent = n + " / " + CODES.length + " done 已完成";
+  $("unexp").textContent = unexported > 0 ? unexported + " not yet exported 未导出" : "";
+  var g = $("grid");
+  if (g.children.length !== CODES.length) {
+    g.innerHTML = "";
+    CODES.forEach(function (c, k) { var s = document.createElement("span"); s.title = c; s.onclick = function () { i = k; show(); }; g.appendChild(s); });
+  }
+  [].forEach.call(g.children, function (s, k) { s.className = (ans[CODES[k]] && ans[CODES[k]].category ? "done" : "") + (k === i ? " cur" : ""); });
+}
+function show() {
+  var a = cur();
+  $("code").textContent = CODES[i];
+  $("pos").textContent = (i + 1) + " / " + CODES.length;
+  $("img").src = "img/" + CODES[i] + ".png";
+  if (i + 1 < CODES.length) { new Image().src = "img/" + CODES[i + 1] + ".png"; }
+  $("note").value = a.note || "";
+  $("saved").textContent = "";
+  paint();
+}
+function go(d) { i = Math.min(CODES.length - 1, Math.max(0, i + d)); show(); }
+function nextOpen() {
+  for (var k = 1; k <= CODES.length; k++) { var j = (i + k) % CODES.length; if (!(ans[CODES[j]] && ans[CODES[j]].category)) { i = j; show(); return; } }
+  show(); alert("All images have a score. Please export the CSV. 全部已评分，请导出 CSV。");
+}
+[].forEach.call($("cat").children, function (b) { b.onclick = function () { setField("category", b.getAttribute("data-v")); }; });
+[].forEach.call($("loc").children, function (b) { b.onclick = function () { setField("flag", b.getAttribute("data-v")); }; });
+$("note").oninput = function () { setField("note", this.value); };
+function stamp() {
+  var d = new Date(), p = function (x) { return (x < 10 ? "0" : "") + x; };
+  return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+}
+function exportCsv(auto) {
+  function esc(v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
+  var rows = ["package,code,score,flags,note"];
+  CODES.forEach(function (c) { var a = ans[c] || {}; rows.push([PKG, c, a.category, a.flags, a.note].map(esc).join(",")); });
+  var blob = new Blob(["\ufeff" + rows.join("\r\n") + "\r\n"], { type: "text/csv;charset=utf-8" });
+  var name = "qc_" + PKG + "_results_" + stamp() + ".csv";
+  unexported = 0; persist(); paint();
+  if (window.navigator && window.navigator.msSaveOrOpenBlob) { window.navigator.msSaveOrOpenBlob(blob, name); return; }
+  var u = URL.createObjectURL(blob), l = document.createElement("a");
+  l.href = u; l.download = name; document.body.appendChild(l); l.click(); document.body.removeChild(l);
+  setTimeout(function () { URL.revokeObjectURL(u); }, 1000);
+}
+function parseCsv(text) {
+  var rows = [], row = [], f = "", q = false;
+  text = text.replace(/^\ufeff/, "");
+  for (var j = 0; j < text.length; j++) {
+    var ch = text[j];
+    if (q) { if (ch === '"') { if (text[j + 1] === '"') { f += '"'; j++; } else q = false; } else f += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ",") { row.push(f); f = ""; }
+    else if (ch === "\n") { row.push(f); rows.push(row); row = []; f = ""; }
+    else if (ch !== "\r") f += ch;
+  }
+  if (f !== "" || row.length) { row.push(f); rows.push(row); }
+  return rows;
+}
+$("imp").onchange = function () {
+  var file = this.files[0]; if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    var rows = parseCsv(reader.result), head = rows.shift() || [], idx = {};
+    head.forEach(function (h, k) { idx[h.trim()] = k; });
+    if (idx.code === undefined || idx.score === undefined) { alert("Not a review CSV. 不是本评估导出的 CSV。"); return; }
+    var added = 0, skipped = 0, wrong = 0;
+    rows.forEach(function (r) {
+      var c = r[idx.code], pk = idx["package"] !== undefined ? r[idx["package"]] : PKG;
+      if (!c || !r[idx.score]) return;
+      if (pk !== PKG || CODES.indexOf(c) < 0) { wrong++; return; }
+      if (ans[c] && ans[c].category) { skipped++; return; }
+      var a = { category: r[idx.score] };
+      ["flags", "note"].forEach(function (k) { if (idx[k] !== undefined && r[idx[k]]) a[k] = r[idx[k]]; });
+      ans[c] = a; added++;
+    });
+    persist(); show();
+    alert("Imported 已导入: " + added + "\nAlready answered, kept 已有答案保留: " + skipped + (wrong ? "\nFrom another package, ignored 其他阅片包的行已忽略: " + wrong : ""));
+  };
+  reader.readAsText(file, "utf-8");
+  this.value = "";
+};
+window.addEventListener("beforeunload", function (e) {
+  if (unexported > 0) { e.preventDefault(); e.returnValue = ""; return ""; }
+});
+document.addEventListener("keydown", function (e) {
+  var tag = e.target.tagName;
+  if ((tag === "INPUT" || tag === "TEXTAREA") && e.key !== "Enter") return;
+  var m = { "1": "1", "2": "2", "3": "3", "4": "4" }, l = { o: "outside", m: "misses", j: "jagged", h: "hardware" }, k = (e.key || "").toLowerCase();
+  if (m[k]) setField("category", m[k]);
+  else if (l[k]) setField("flag", l[k]);
+  else if (e.key === "Enter") { e.preventDefault(); if (tag === "INPUT" || tag === "TEXTAREA") e.target.blur(); nextOpen(); }
+  else if (e.key === "ArrowRight") go(1);
+  else if (e.key === "ArrowLeft") go(-1);
+});
+show();
+</script>
+</body>
+</html>

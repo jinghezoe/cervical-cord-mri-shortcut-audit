@@ -1,0 +1,50 @@
+{
+  "title": "Amendment 5 to results/mri_dl_prereg.json: hardware readability and evaluation-design tests with method-matched radiomics",
+  "date": "2026-11-13",
+  "parent_protocol_sha256": "425682af8f32ee438581cc591a5e10b0e43b82e3387f8694493428cfedf15976",
+  "amendment4_sha256": "75104fd64419a119971f66db0bd5f579a95c443d43673de1f1c92ac78c8d1062",
+  "status": "written after amendment 4 results had been seen and before any computation on the new targets (hardware label within CSM; per-level samples); exploratory. Results will be reported whatever they are, including null results.",
+  "software_and_features": "as amendment 4: PyRadiomics 3.1.0 with results/mri_radiomics/radiomics_params.yaml (unchanged, sha256 8bb20560537376e125ded8b763695f941fb82aa4d76b55419fa141ca13ba9a93); scikit-learn 1.9.1; T1 + T2 features with shape taken once (2618 features) unless stated",
+  "primary_learner": "the amendment 4 primary pipeline unchanged: training-fold-only cleaning, median imputation, standardisation, top-50 ANOVA F selection, automated choice among L2 logistic regression (C = 0.1), random forest (500 trees, min_samples_leaf 2) and histogram gradient boosting (defaults), all with balanced class weights, chosen by inner 3-fold StratifiedGroupKFold AUROC and refitted on the whole training fold",
+  "test1_hardware_readability": {
+    "question": "do original-style radiomics features carry hardware information when diagnosis is held fixed?",
+    "subjects": "the 37 CSM subjects only; label = visible hardware (19) vs no visible hardware (18), from the protocol's hardware reading",
+    "features": "the existing amendment 4 extraction (results/mri_radiomics/features.csv.gz); no new extraction",
+    "conditions": {
+      "hw_ds_all": "dataset mask, all T1 + T2 features (primary)",
+      "hw_ds_shape": "dataset mask, 14 shape features",
+      "hw_ds_noshape": "dataset mask, all non-shape features",
+      "hw_sct_all": "amendment 3 re-segmentation mask, all features",
+      "hw_ds_nohw": "dataset mask with hardware levels +-1 removed (pseudo levels for hardware-negative subjects as in amendment 4, i.e. drawn for the SCI vs CSM task), all features",
+      "hw_sct_nohw": "re-segmentation mask with hardware levels +-1 removed, all features"
+    },
+    "evaluation": "5 repeats x 4-fold StratifiedGroupKFold (random_state = 20261112 + repeat), one row per subject, groups = subject; logit of class-1 probability; AUROC per repeat averaged; 95% CI from 2000 class-stratified subject bootstraps, seed 20261113; paired contrasts hw_ds_all minus hw_ds_nohw, hw_ds_all minus hw_sct_all, hw_ds_all minus hw_ds_noshape",
+    "secondary": "H2O AutoML as in amendment 4 (max_models 10, nfolds 5, balance_classes, no DeepLearning, sort by AUC) for hw_ds_all only",
+    "rules": [
+      "H1: hw_ds_all AUROC >= 0.75 with 95% CI lower bound > 0.60 -> original-style radiomics features carry hardware information; the SCI vs control radiomics result cannot be separated from hardware, because all SCI and no control have hardware",
+      "H2: hw_ds_nohw or hw_sct_nohw AUROC >= 0.75 with CI lower bound > 0.60 -> hardware-associated information persists outside the instrumented levels +-1 (spread artifact, or other differences between operated and non-operated CSM such as postoperative change or disease stage)",
+      "H0: hw_ds_all CI including 0.5 -> no evidence that these features carry hardware information; reported as a null result, noting the limited power of 19 vs 18 subjects",
+      "anything else is reported descriptively without a directional claim",
+      "hardware presence in CSM also marks surgery; a positive result shows that the features encode operated status (metal and postoperative change together), not metal alone"
+    ]
+  },
+  "test2_evaluation_design": {
+    "question": "can an evaluation design that the original report does not rule out (several samples per patient, split without patient grouping) produce near-perfect discrimination on this dataset?",
+    "subjects": "SCI (12) and control (50), the original task",
+    "samples": "one sample per vertebral level per subject: dataset mask voxels carrying vertebral label L in KMK_seg_T2space_labeled.nii, for every label L >= 1 present inside the dataset mask; unlabeled cord voxels (label 0) are not used. New PyRadiomics extraction with the unchanged params file on T2 and T1, shape features taken once. Levels for which extraction fails (for example below minimumROISize 50) are listed and dropped. Sample label = subject's group",
+    "designs": {
+      "non_grouped_single_split": "200 random 70/15/15 splits at sample level, stratified by label (seed 20261115 drawing one integer seed per split); the 15% validation part is merged into training (85% train, 15% test), as in amendment 4; inner learner selection uses non-grouped stratified 3-fold CV (each sample its own group)",
+      "grouped_single_split": "the same 200 split seeds, but the 15% test part is drawn at subject level (subjects stratified by group) and all samples of a subject go to the same side; inner selection grouped by subject",
+      "cv_secondary": "5 repeats x 4-fold: StratifiedKFold at sample level (non-grouped) vs StratifiedGroupKFold by subject (grouped), random_state = 20261112 + repeat; SCI_90 and CSM_91 not involved (CSM not in this task)"
+    },
+    "metric": "sample-level test AUROC (as an evaluation that treats samples as independent would report). Single splits: median, 2.5-97.5 percentiles, share of splits with AUROC = 1.0, and per-split test counts of samples and subjects by class. CV: AUROC per repeat averaged, 95% CI from 2000 subject-cluster bootstraps stratified by class (seed 20261113), paired difference grouped minus non-grouped. Subject-level AUROC (mean logit over a subject's test levels) is reported for the grouped designs as a reference",
+    "rules": [
+      "L1: non-grouped single-split median AUROC >= 0.95 and non-grouped minus grouped median >= 0.15 -> on this dataset, splitting level samples without patient grouping alone can produce near-perfect discrimination; a reported AUC near 1.00 is compatible with such a design. This is not a claim that the original evaluation used it",
+      "L2: non-grouped median >= 0.95 but the difference < 0.15 -> near-perfect values arise with level samples even under grouping; leakage is not the main explanation",
+      "L3: non-grouped median < 0.95 -> this design does not by itself produce near-perfect discrimination here",
+      "the CV comparison is reported alongside; where it disagrees with the single-split rule, both are reported and the single-split rule decides the verdict"
+    ]
+  },
+  "wording": "results are described as compatible or not compatible with the original report; no statement that the original evaluation used any of these designs",
+  "unchanged": "no change to the protocol, amendments 1-4 or their reported results"
+}

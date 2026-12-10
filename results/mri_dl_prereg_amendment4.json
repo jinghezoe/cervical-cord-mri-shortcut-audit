@@ -1,0 +1,59 @@
+{
+  "title": "Amendment 4 to results/mri_dl_prereg.json: method-matched radiomics audit",
+  "date": "2026-11-12",
+  "parent_protocol_sha256": "425682af8f32ee438581cc591a5e10b0e43b82e3387f8694493428cfedf15976",
+  "amendment3_sha256": "ae33f9507d0e74e93c9885f5802d6f67e823b9a4bc125945d2f1bb469692cbda",
+  "status": "written before any radiomics feature was extracted for analysis and before amendment 3 results were available; exploratory. One timing check (one subject, dataset mask, T2) was run to confirm that extraction works; its values were not inspected.",
+  "reason": "Sharafi et al. 2024 (J Imaging 10:312) separated SCI from controls with PyRadiomics features computed inside the dataset cord mask and H2O AutoML. Under amendments 2 and 3 the dataset mask itself separates the groups. Shape features are computed from the mask and all other features are confined to it, so a radiomics pipeline of this class can absorb the mask signal. This audit uses the same method class (handcrafted radiomics plus automated tabular learners), so that the result does not depend on a convolutional network.",
+  "software": {
+    "pyradiomics": "3.1.0 (installed from the official v3.1.0 source tag, commit 6a761c4; reported version string 3.1.0a2.post8+g6a761c4)",
+    "SimpleITK": "2.5.7",
+    "scikit-learn": "1.9.1",
+    "h2o": "version recorded at run time; local JVM (OpenJDK 22)",
+    "params_file": "results/mri_radiomics/radiomics_params.yaml (sha256 recorded in results/mri_dl/prereg_sha256.txt)"
+  },
+  "subjects": "the 99 subjects of the protocol (50 control, 37 CSM, 12 SCI; hardware visible in 0, 19, 10)",
+  "images": "T2 = MAVT2N4.nii; T1 = t12t2.nii (T1 already resampled to T2 space by the data providers). Native resolution, no resampling.",
+  "masks": {
+    "ds": "dataset mask KMK_seg_T2space.nii > 0",
+    "sct": "amendment 3 mask results/mri_dl/reseg/<subject>_seg.nii.gz > 0.5",
+    "ds_nohw / sct_nohw": "the same masks with all axial slices of hardware levels +-1 removed (levels located with the dataset vertebral label file as in amendment 3). Subjects without visible hardware get pseudo-hardware levels drawn exactly as in the protocol (mri_dl_train.pseudo_levels, seed 20261112, pool = hardware-positive subjects of the same task); subjects whose pseudo levels differ between tasks are extracted once per task"
+  },
+  "features": {
+    "extraction": "PyRadiomics with radiomics_params.yaml: image types Original, Wavelet (8 decompositions), Square, SquareRoot, Logarithm, Exponential, Gradient; classes shape, firstorder, glcm, glrlm, glszm, gldm, ngtdm; binWidth 25, intensity normalisation on; 1316 features per image (14 shape + 1302 intensity/texture). The paper reported 1374 features; its exact settings could not be reconstructed",
+    "primary_input": "T1 + T2 (shape features taken once): 2618 features, matching the paper's best-performing configuration",
+    "groups": {
+      "all": "all T1 + T2 features",
+      "shape": "the 14 shape features only",
+      "noshape": "all T1 + T2 features except shape",
+      "nohw": "all T1 + T2 features extracted inside the hardware-excluded mask"
+    },
+    "secondary": "T2-only, group all, both masks"
+  },
+  "conditions": "rad_<mask>_<group> for mask in {ds, sct} and group in {all, shape, noshape, nohw}; plus rad_ds_all_t2, rad_sct_all_t2",
+  "learners": {
+    "primary": "automated selection among three learners, done inside each outer training fold: (1) penalised logistic regression (L2, C = 0.1, balanced class weights) after standardisation and selection of the 50 features with the largest ANOVA F within the training fold; (2) random forest (500 trees, balanced class weights, min_samples_leaf 2) on the same 50 features; (3) histogram gradient boosting (balanced class weights, default settings) on the same 50 features. Preprocessing for all: drop features with zero variance or any non-finite value in the training fold, median imputation. The learner with the highest inner 3-fold StratifiedGroupKFold AUROC (seed = outer fold seed) is refitted on the whole outer training fold. When a group has fewer than 50 features all are used",
+    "h2o_automl": "secondary, for conditions rad_ds_all, rad_ds_shape, rad_ds_noshape and rad_sct_all only: H2OAutoML(max_models = 10, seed = outer fold seed, nfolds = 5, balance_classes = True, exclude_algos = ['DeepLearning'], sort_metric = 'AUC') on all features of the condition; one JVM, nthreads fixed; the leader model's class-1 probability is the subject score",
+    "per_learner": "out-of-fold scores of each of the three learners are also kept and reported for rad_ds_all and rad_sct_all"
+  },
+  "evaluation": {
+    "splits": "the protocol's 5 repeats x 4-fold StratifiedGroupKFold (random_state = 20261112 + repeat), SCI_90 and CSM_91 in the same group; one row per subject, so splits are patient level",
+    "score": "logit of the class-1 probability (clipped to [1e-6, 1 - 1e-6]); AUROC per repeat and averaged over repeats",
+    "ci": "2000 class-stratified subject bootstraps, seed 20261113, as in the protocol",
+    "comparisons": "SCI vs control, SCI vs CSM, and SCI vs CSM restricted to hardware-positive subjects (from the same out-of-fold scores)",
+    "paired_contrasts": ["rad_ds_all minus rad_sct_all", "rad_ds_all minus rad_ds_noshape", "rad_sct_all minus rad_sct_noshape", "rad_ds_all minus rad_ds_nohw", "rad_sct_all minus rad_sct_nohw", "rad_ds_shape minus rad_sct_shape"]
+  },
+  "sensitivity_single_split": {
+    "purpose": "show how variable a single 70/15/15 split is with 12 SCI subjects, as in the paper's reported design; it does not reproduce any leakage, because with one row per subject there is nothing to leak",
+    "design": "200 random stratified subject-level splits (seed 20261114) of SCI vs control into 70% train, 15% validation (unused except as additional training data, giving 85% training), 15% test; primary learner pipeline on rad_ds_all; report the distribution of test AUROC and the share of splits with test AUROC = 1.0, and the number of SCI in each test set"
+  },
+  "interpretation_rules": [
+    "M1 mask pathway, shape: rad_ds_shape AUROC for SCI vs CSM >= 0.80 with 95% CI lower bound > 0.60 -> mask geometry alone supports radiomics discrimination between SCI and CSM",
+    "M2 mask pathway, segmentation procedure: rad_ds_all minus rad_sct_all >= 0.10 with paired CI excluding 0 (either task) -> part of the radiomics performance depends on the dataset segmentation procedure; a difference below 0.05 -> no evidence that it does",
+    "M3 hardware pathway: rad_ds_all minus rad_ds_nohw >= 0.10 with paired CI excluding 0 -> part of the performance depends on instrumented levels",
+    "M4 residual: rad_sct_nohw (no dataset mask, no instrumented levels) with CI lower bound > 0.5 for SCI vs CSM -> some radiomics separation remains away from both pathways; it may reflect injury-related cord change but scan and group-level acquisition differences are not excluded",
+    "SCI vs control near 1.0 with the dataset mask would reproduce the paper's figure but, given complete overlap of SCI with hardware and the mask findings, would not be evidence of an injury-specific signal",
+    "none of these results is evidence of clinical usefulness"
+  ],
+  "unchanged": "no change to the protocol, amendments 1-3 or their reported results"
+}

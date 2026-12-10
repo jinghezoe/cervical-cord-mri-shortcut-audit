@@ -1,0 +1,18 @@
+{
+  "title": "Amendment 2 to results/mri_dl_prereg.json: what the cord-only input carries",
+  "date": "2026-11-12",
+  "parent_protocol_sha256": "425682af8f32ee438581cc591a5e10b0e43b82e3387f8694493428cfedf15976",
+  "amendment1_sha256": "c03c101b2b8c6b68a09e0a41f250a92619c93c1d9cf83856b07bda27109b43e5",
+  "status": "written after amendment 1 results had been seen; exploratory",
+  "reason": "With a constant fill the cord-only input still separated SCI from controls (AUROC 0.989) and from CSM (0.918). The cord-only image contains (i) the outline of the dilated cord mask, produced by the dataset's automatic segmentation, whose behaviour near metal differs, and (ii) cord intensity at instrumented levels, where metal artifact can enter the cord. Two inputs separate these.",
+  "conditions": {
+    "mask_only": "binary dilated cord mask (1 inside, 0 outside) with no image intensity; tests whether mask outline, length and position alone separate the groups",
+    "cord_only_hwmasked_const": "cord_only_const with the rows of hardware levels +-1 also set to 0 (pseudo-hardware levels for subjects without hardware, drawn as in the protocol); tests whether cord signal outside instrumented levels separates the groups"
+  },
+  "unchanged": "subjects, folds, seeds, model, training, metrics and bootstrap as in the protocol; no occlusion or Grad-CAM",
+  "interpretation_rules": [
+    "mask_only AUROC with 95% CI lower bound > 0.5: the segmentation outline alone carries group information, so cord-only results cannot be read as tissue signal",
+    "cord_only_hwmasked_const AUROC with 95% CI lower bound > 0.5: some separation remains in the cord away from instrumented levels; this may reflect injury-related cord change, but mask outline and intensity scaling are not excluded unless mask_only is near 0.5",
+    "neither result is evidence of clinical usefulness"
+  ]
+}

@@ -1,0 +1,14 @@
+425682af8f32ee438581cc591a5e10b0e43b82e3387f8694493428cfedf15976  results/mri_dl_prereg.json
+c03c101b2b8c6b68a09e0a41f250a92619c93c1d9cf83856b07bda27109b43e5  results/mri_dl_prereg_amendment1.json
+125a39a3e4be8d298e37c0a6044bcf01f369e02959e935a1094c47a9008b9a46  results/mri_dl_prereg_amendment2.json
+ae33f9507d0e74e93c9885f5802d6f67e823b9a4bc125945d2f1bb469692cbda  results/mri_dl_prereg_amendment3.json  (2026-11-12, before re-segmentation)
+75104fd64419a119971f66db0bd5f579a95c443d43673de1f1c92ac78c8d1062  results/mri_dl_prereg_amendment4.json  (2026-11-12, before radiomics extraction)
+8bb20560537376e125ded8b763695f941fb82aa4d76b55419fa141ca13ba9a93  results/mri_radiomics/radiomics_params.yaml  (2026-11-12, before radiomics extraction)
+5cc7cb54703223bdbb53ed137cf37ba4497d8295438a096780c510c406f05d6c  results/mri_dl_prereg_amendment5.json  (amendment 5, written 2026-11-13 before any computation on the new targets)
+36b72d2c890d048678d02c82be5b87a7f2455c8a0a36b6ab24242c9c8f49166d  results/mri_dl_prereg_amendment6.json  (amendment 6, written 2026-11-13 before any CSpineSeg image or segmentation access)
+0c4f4da9124d1c99d646a5b878da761c56d2321a2aa65b99160791b601320b5f  results/mri_cspineseg/amendment6_note.md  (amendment 6 companion note, 2026-11-13, readers fixed before any montage was generated or read)
+7e499b2fe8f6fbc1b65fbcff1ac21fc646122b5f890b439bfba84909fdc53e82  results/mri_cspineseg/hardware_labels.csv  (amendment 6 label freeze, 2026-11-14, reader A labels; before any cord mask, radiomics feature or network was joined to labels)
+014ecb0f9180ef05aa1d05a0c4136d3872379b2a6fc24f99e7f248976e8f2003  results/mri_cspineseg/amendment6_implementation_note.md  (amendment 6 implementation details, 2026-11-15, before any radiomics feature, radiomics model or network output)
+d13a16afd71c6c1d50e1f25761c6b128f88d0a76e44c431d880aa4f8b957d39e  results/mri_dl_prereg_amendment7.json  (amendment 7, written 2026-11-15 before any tabular feature was computed in the re-segmentation masks)
+5d1dac209365d058aa00845523efec12732b8f7e13bd2cbb821f9cf1b5e63bc9  results/mri_dl_prereg_amendment8.json  (amendment 8, written 2026-11-15 before any part A computation or part B reading material)
+e79dbb54bc0601c218d47d41a243799d1733ab3384b643edfa52ab195fe7187a  results/mri_dl_prereg_amendment9.json  (2026-12-10, before any refit for group-averaged Grad-CAM display)

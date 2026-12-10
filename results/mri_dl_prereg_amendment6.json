@@ -1,0 +1,90 @@
+{
+  "title": "Amendment 6 to results/mri_dl_prereg.json: external hardware-readability check on Duke CSpineSeg",
+  "date": "2026-11-13",
+  "parent_protocol_sha256": "425682af8f32ee438581cc591a5e10b0e43b82e3387f8694493428cfedf15976",
+  "amendment4_sha256": "75104fd64419a119971f66db0bd5f579a95c443d43673de1f1c92ac78c8d1062",
+  "amendment5_sha256": "5cc7cb54703223bdbb53ed137cf37ba4497d8295438a096780c510c406f05d6c",
+  "status": "written after amendment 5 results had been seen and before any CSpineSeg image, segmentation volume or derived image quantity was opened or computed. Only file names and the column headers of the structured TSV files had been looked at. Exploratory. Results will be reported whatever they are, including null results and infeasibility.",
+  "reason": "Amendment 5 test 1 found no evidence that original-style radiomics cord features separate CSM with and without hardware (AUROC 0.601 [0.442, 0.753], 19 vs 18), but that comparison could only detect large effects. Whether convolutional networks read hardware was tested only through occlusion in the main dataset, where hardware and diagnosis coincide. A large external cervical MRI set with operated and non-operated patients allows both questions to be asked with more subjects and without the SCI/control coincidence.",
+  "data": {
+    "source": "Duke CSpineSeg (MIDRC), data/external/cspineseg/: structured TSVs (case, imaging_study, mr_series, annotation_file, manifests), vertebra and disc segmentations (seg/*_SEG.nii.gz, 1255 series), NIfTI images from DukeCSpineSeg_annotation.zip; DICOM from DukeCSpineSeg_imaging_files.zip used only if a NIfTI is missing or unreadable",
+    "content": "sagittal T2 cervical spine MRI, 1255 series from 1232 patients; no diagnosis labels; no hardware field",
+    "licence_handling": "MIDRC non-commercial data use agreement: data kept local and read-only, never redistributed or uploaded; no patient image, crop or montage appears in any figure, document or file outside data/ and the local review folder; only aggregate results and per-series derived labels keyed by dataset identifiers are stored under results/mri_cspineseg/; MIDRC is acknowledged in any report",
+    "unit": "one series per patient: the earliest study (smallest days_to_study, then smallest study submitter id), and within it the series listed in annotation_file (lowest series number if several). Patients, not series, are the grouping unit throughout"
+  },
+  "step1_hardware_labels": {
+    "order": "screen and review are run and the label file frozen before any cord segmentation output, radiomics feature or network is joined to labels. Cord segmentation (step 2) may run in parallel because it does not see labels",
+    "automated_screen": {
+      "purpose": "triage only; the label is the visual review",
+      "S0_metadata": "flag if series_description, scan_options, sequence_name or sequence_variant contains (case-insensitive) MAVRIC, SEMAC, WARP, MARS, O-MAR or METAL",
+      "S1_fusion_pattern": "from the provided vertebra/disc segmentation: flag if any vertebral body component (per vertebral label if labels are per level, otherwise per connected component of the vertebra class) has craniocaudal height > 1.6 x the series median vertebral body component height, or if two craniocaudally adjacent vertebral body components have no disc voxel between them. The CSpineSeg description states that fused levels were annotated as one vertebra",
+      "S2_signal_void": "on the three sagittal slices nearest the midline of the vertebral segmentation, within a band from 15 mm anterior to the anterior vertebral body border to 25 mm posterior to the posterior vertebral body border, over the craniocaudal extent of the vertebral segmentation: flag if a connected region with intensity < 0.15 x the median vertebral body intensity, area >= 40 mm2 per slice, not touching the image border, is present on >= 2 of the 3 slices",
+      "flag": "S0 or S1 or S2. Rates of each criterion are reported"
+    },
+    "review_set": "all flagged patients plus a random sample of 300 unflagged patients (all unflagged if fewer), drawn with seed 20261116 before any review",
+    "blinded_review": {
+      "material": "for each patient one montage of the three mid-sagittal T2 slices, intensity window 1st-99th percentile, with a craniocaudal row ruler; no identifier, screen result, age, sex or scanner shown; flagged and sampled unflagged patients shuffled together (seed 20261116)",
+      "reader": "reader A: the study author, reading every montage in the review set. Reader B: a second person reading the agreement subset if one is available; otherwise reader A re-reads the agreement subset after >= 48 hours in a new random order",
+      "categories": "definite hardware / uncertain / no hardware; for definite hardware also anterior, posterior or both, and the top and bottom rows of the hardware or fused segment on the ruler",
+      "agreement_subset": "random 20% of the review set (seed 20261116), stratified by flag status; Cohen's kappa on the three categories and on definite-vs-not, reported as inter-rater (reader B) or intra-rater (re-read); disagreements resolved by reader A's first read"
+    },
+    "label_freeze": "results/mri_cspineseg/hardware_labels.csv (dataset identifiers, flag criteria, category, location, rows) with its SHA-256 appended to results/mri_dl/prereg_sha256.txt before any modelling",
+    "screen_performance": "against reader A labels: screen positive predictive value in flagged patients; miss rate (definite hardware among the random unflagged sample) with Clopper-Pearson 95% CI, and the implied number of missed hardware patients among unreviewed unflagged patients",
+    "analysis_cohort": "reviewed patients only (no label is imputed for unreviewed patients). Primary: definite hardware vs no hardware; uncertain excluded. Sensitivity: uncertain counted as hardware"
+  },
+  "step2_cord_masks": {
+    "command": "sct_deepseg spinalcord -i <series T2 NIfTI> -o <id>_seg.nii.gz (Spinal Cord Toolbox 7.3, CPU, default settings, contrast-agnostic cord model as in amendment 3; model version recorded at run time); no manual correction",
+    "failure_rule": "a series is flagged as a segmentation failure if the mask is empty, if more than 5% of mask voxels fall inside the provided vertebral body segmentation, or if the mask's craniocaudal extent is below 50% of the craniocaudal extent of the vertebral segmentation. Flagged series are listed with failure rates by hardware class; primary analyses keep them with the mask as produced (as amendment 3); a sensitivity analysis excludes them",
+    "runtime": "after this protocol is frozen, segmentation is timed on 3 series chosen by seed 20261116 from the analysis cohort identifiers before labels are joined; the full run proceeds only if the projected total is acceptable, otherwise the runtime is reported and the network and radiomics analyses are restricted to the matched cohort"
+  },
+  "step3_analyses": {
+    "matched_cohort": "primary for (a) and (b) whenever no-hardware patients number at least twice the hardware patients: 1:2 matching without replacement, exact on sex, manufacturer and magnetic field strength (rounded to 1.5 or 3 T), age nearest within +-5 years; greedy in random order (seed 20261117); unmatched hardware patients are re-tried with age +-10 years, then without exact manufacturer; still unmatched ones are dropped and counted. Otherwise the whole analysis cohort is used with balanced class weights. Secondary: the whole analysis cohort for (a) and (b)",
+    "hardware_rows": "for hardware patients, the rows marked by reader A extended by one median vertebral body plus disc height (from the provided segmentation of that series) cranially and caudally; for no-hardware patients, pseudo rows drawn from the hardware patients' marked extents expressed relative to the vertebral segmentation (seed 20261117), as in the main protocol",
+    "a_radiomics": {
+      "features": "PyRadiomics 3.1.0 with results/mri_radiomics/radiomics_params.yaml unchanged (sha256 8bb20560537376e125ded8b763695f941fb82aa4d76b55419fa141ca13ba9a93), T2 only (1316 features), in the SCT cord mask",
+      "conditions": {
+        "rad_all": "all features (primary)",
+        "rad_shape": "14 shape features",
+        "rad_noshape": "all non-shape features",
+        "rad_nohw": "all features, mask with hardware rows removed (pseudo rows for no-hardware patients)"
+      },
+      "learner_and_evaluation": "the amendment 4 primary pipeline unchanged (fold-only cleaning, median imputation, standardisation, top-50 ANOVA F, automated choice among L2 logistic regression C = 0.1, random forest 500 trees and histogram gradient boosting, balanced weights, inner 3-fold StratifiedGroupKFold); outer 5 repeats x 4-fold StratifiedGroupKFold by patient, random_state 20261112 + repeat; AUROC per repeat averaged; 95% CI from 2000 class-stratified patient bootstraps, seed 20261113; paired contrasts rad_all minus rad_nohw and rad_all minus rad_noshape"
+    },
+    "b_network": {
+      "inputs": "7 sagittal slices at -18 to +18 mm (6 mm steps) from the cord mask's left-right centre, nearest available slice when slice spacing does not match; in-plane resampled to 1.25 mm and cropped to 192 x 128 around the cord mask centroid, as in the main protocol",
+      "conditions": {
+        "whole_image": "unaltered crop (positive control)",
+        "cord_only_const": "only the dilated SCT cord mask region kept, rest set to 0 (amendment 1 constant fill)",
+        "mask_only": "the binary dilated SCT cord mask alone",
+        "whole_hwmasked_const": "whole crop with hardware rows (pseudo rows for no-hardware patients) set to 0"
+      },
+      "training_and_evaluation": "ImageNet-initialised ResNet-18, fixed hyperparameters of the main protocol (15 epochs, AdamW 1e-4, training-fold class weights), slice logits averaged per patient; same outer folds, seeds and bootstrap as (a)"
+    },
+    "c_acquisition_and_demographics": "in the whole analysis cohort: hardware vs no hardware compared on age (Mann-Whitney), sex, manufacturer and field strength (Fisher or chi-square); multivariable logistic regression of hardware on age, sex, manufacturer and field strength (odds ratios with 95% CI); metadata-only L2 logistic regression evaluated with the folds of (a). The same metadata-only model is also evaluated in the matched cohort as a check that matching removed this information"
+  },
+  "feasibility": {
+    "minimum": "if fewer than 40 definite-hardware patients enter the primary cohort, analyses (a) and (b) are reported as infeasible and only screen, review and (c) results are given",
+    "limited_power": "40-79 definite-hardware patients: analyses run and reported as limited power",
+    "precision_report": "before any modelling, the expected 95% CI half-width at AUROC 0.65 is computed from the class counts alone (Hanley-McNeil) and reported"
+  },
+  "rules": [
+    "F0: fewer than 40 definite-hardware patients -> infeasible, as above",
+    "RH1: rad_all AUROC >= 0.75 with 95% CI lower bound > 0.60 -> original-style radiomics cord features carry hardware information in this external set; the amendment 5 null is then attributed to limited power or to population differences, and cannot be read as evidence that radiomics ignores hardware",
+    "RH2: rad_nohw meets the RH1 thresholds -> hardware-associated information persists outside the hardware rows +-1 level",
+    "RH0: rad_all 95% CI includes 0.5 -> no evidence of hardware information in radiomics cord features; if additionally the upper bound is below 0.65 the result is reported as at most weak hardware information, consistent with amendment 5",
+    "CH1 positive control: whole_image AUROC >= 0.90 with lower bound > 0.80 -> the network reads hardware from the image. If not met, the network conditions are reported as unable to detect even visible hardware and CH2-CH3 are not interpreted",
+    "CH2: cord_only_const or mask_only AUROC >= 0.75 with lower bound > 0.60 -> hardware status is readable from the cord region or the automated mask shape alone, an external analogue of the cord-only and mask-only paths in the main dataset",
+    "CH3: whole_hwmasked_const AUROC >= 0.75 with lower bound > 0.60 -> hardware-associated information extends beyond the hardware rows +-1 level",
+    "M1: metadata-only AUROC in the whole cohort >= 0.70 with lower bound > 0.60 -> hardware tracks acquisition or demographics in this dataset; the matched cohort stays primary and whole-cohort image results are reported only descriptively. If the metadata-only AUROC in the matched cohort has a CI excluding 0.5, matching is reported as incomplete",
+    "anything else is reported descriptively without a directional claim",
+    "hardware in this dataset also marks surgery and the disease that led to it; a positive result means the features encode operated status (metal, postoperative change and indication together), not metal alone. Results inform whether these methods can read hardware in cervical MRI generally; they are described as compatible or not compatible with the main-dataset findings, not as a replication of the SCI comparison, because CSpineSeg has no SCI or CSM labels and its hardware types and levels may differ"
+  ],
+  "seeds": {
+    "review_sample_and_order": 20261116,
+    "matching_and_pseudo_rows": 20261117,
+    "cv": "20261112 + repeat",
+    "bootstrap": 20261113
+  },
+  "outputs": "results/mri_cspineseg/ (labels, screen table, masks list, features, out-of-fold predictions, results JSON); cord masks and network input caches are regenerable and stay local",
+  "unchanged": "no change to the protocol, amendments 1-5 or their reported results"
+}

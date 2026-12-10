@@ -1,0 +1,50 @@
+{
+  "title": "Amendment 8 (exploratory): fold and bootstrap structure of the matched CSpineSeg cohort, and blinded quality review of the dataset and re-segmentation cord masks",
+  "date": "2026-11-15",
+  "status": "written before any computation in part A and before any reading material for part B was generated; all results of amendments 1-7 are known",
+  "parent_protocol_sha256": "425682af8f32ee438581cc591a5e10b0e43b82e3387f8694493428cfedf15976",
+  "amendment3_sha256": "ae33f9507d0e74e93c9885f5802d6f67e823b9a4bc125945d2f1bb469692cbda",
+  "amendment6_sha256": "36b72d2c890d048678d02c82be5b87a7f2455c8a0a36b6ab24242c9c8f49166d",
+  "reason": "An external review of the draft raised two questions. (A) In amendment 6 the matched cohort (135 sets of one hardware patient and two controls) was split into folds by patient, so members of one matched set could fall into different folds; out-of-fold scores were pooled across folds; and confidence intervals came from class-stratified patient resamples of fixed predictions, ignoring the matched sets. The metadata-only model gave AUROC 0.397 (0.371, 0.423) in the matched cohort, which the draft attributed to a known cross-validation bias without a direct check. (B) The main attribution of the mask shortcut to the dataset segmentation pipeline (amendment 3) rests on one automated re-segmentation without visual review; the alternative is that the re-segmentation erased true cord morphology in SCI.",
+  "part_A": {
+    "cohort": "the matched cohort of amendment 6 (results/mri_cspineseg/matched_cohort.csv, column set = matched set id), unchanged",
+    "folds": "StratifiedGroupKFold(4, shuffle=True, random_state=20261112 + repeat), 5 repeats, groups = matched set id instead of patient; every set therefore stays in one fold",
+    "models": {
+      "metadata": "the metadata-only logistic regression of src/cspine_analysis_c.py (age, sex, manufacturer, field strength; median imputation, standardisation, C = 0.1, balanced class weights), unchanged except for the groups",
+      "radiomics": "the radiomics pipeline of src/cspine_analysis_ab.py rad() (T2, 1316 features, the four conditions rad_all, rad_shape, rad_noshape, rad_nohw; learner selected inside each training fold by src/mri_radiomics_a5.fit_best with groups = matched set id; fold seeds 20261112 + 100 * repeat + fold), unchanged except for the groups",
+      "network": "not retrained (about 2.3 hours per run). Its existing out-of-fold scores are re-analysed with the within-fold and set-bootstrap summaries below"
+    },
+    "summaries": {
+      "pooled_auroc": "as before: per repeat, AUROC of the pooled out-of-fold scores, averaged over repeats",
+      "within_fold_auroc": "per repeat, the mean of the four within-fold AUROCs, averaged over repeats; computed for the original (patient-grouped) and the new (set-grouped) runs and for the network",
+      "set_bootstrap_ci": "2000 resamples of matched sets with replacement (seed 20261113), each resample keeping all members of a drawn set; percentile 95% CI of the pooled AUROC with fixed predictions; computed for the original and new runs and for the network"
+    },
+    "rules": [
+      "MA1: if the set-grouped metadata-only AUROC has a set-bootstrap CI that includes 0.5, the matched-cohort value 0.397 is attributed to folds splitting matched sets and the matching is reported as leaving no learnable metadata difference; otherwise the matching is reported as incomplete and the reason as unexplained",
+      "MA2: for radiomics rad_all and rad_nohw, if |set-grouped minus original pooled AUROC| < 0.03 the amendment 6 radiomics results are reported as robust to the fold structure; if >= 0.03 the set-grouped estimates are reported next to the original ones and the amendment 6 thresholds (0.75 with lower bound > 0.60) are re-applied to them descriptively; the registered amendment 6 judgements are not changed",
+      "MA3: for radiomics rad_all (both runs) and network whole_image, if pooled minus within-fold AUROC >= 0.03 the pooled estimate is reported as influenced by cross-fold score differences; otherwise as robust",
+      "MA4: set-bootstrap CIs are reported next to the original CIs; a change of the width by more than 20% is stated in the text",
+      "MA5: if MA2 is triggered for rad_all, the network results are flagged in the limitations as possibly affected by the same fold structure; no network rerun is part of this amendment"
+    ],
+    "outputs": "results/mri_cspineseg/amendment8_partA.json, results/mri_cspineseg/radiomics_oof_setgrouped.csv, results/mri_cspineseg/metadata_oof_setgrouped.csv",
+    "code": "src/mri_amend8.py (steps cv_meta, cv_rad, analyse_a)"
+  },
+  "part_B": {
+    "subjects": "the 99 analysed subjects of the primary dataset",
+    "masks": "for each subject, the dataset cord mask (KMK_seg_T2space.nii) and the amendment 3 re-segmentation mask (thresholded at 0.5); 198 mask images",
+    "images": "one image per mask: the T2 sagittal slice through the cord centre (the slice with most voxels in the union of the two masks) and the slices 2 voxels (2.4 mm) to either side; panels: centre slice without overlay, then the three slices with the mask outline; cropped to the cord region with a common crop for both masks of a subject; no subject identifier, group, mask source or hardware label shown (visible hardware cannot be hidden)",
+    "blinding": "each mask image gets a random code; the 198 images are shown in a random order that differs between readers; readers are told that the images contain cord masks from more than one method but not which or how many per subject",
+    "readers": "the same two radiologists as in the primary hardware review (5 and 9 years of experience); both read all 198 images independently",
+    "ratings": "boundary accuracy on a 4-point scale (4 = follows the cord boundary throughout; 3 = minor local deviations; 2 = clear errors over at most two vertebral levels; 1 = errors over more than two levels or unusable); error flags (any number): includes CSF or tissue outside the cord, misses part of the cord, jagged or step-like edge along the cord, error located at or next to hardware; free note",
+    "primary_measure": "per mask, the mean accuracy score of the two readers; per subject, re-segmentation minus dataset score",
+    "rules": [
+      "SQ1 (re-segmentation worse in SCI): among the 12 SCI, mean re-segmentation minus dataset score <= -0.5 with a 95% bootstrap CI (2000 subject resamples, seed 20261118) excluding 0 -> the attribution of the mask shortcut to the dataset pipeline is weakened: report that the re-segmentation may have removed true cord morphology in SCI",
+      "SQ2 (dataset masks irregular in SCI): among the 12 SCI, mean re-segmentation minus dataset score >= 0 with CI lower bound > -0.25, and the share of SCI dataset masks flagged 'jagged or step-like edge' by at least one reader exceeds the corresponding share in CSM by >= 20 percentage points -> the attribution to the dataset pipeline is supported",
+      "SQ3: anything else -> inconclusive, reported descriptively",
+      "agreement between readers is reported as weighted kappa (quadratic) for the accuracy score and as percent agreement for each flag; scores are compared across groups and hardware status descriptively"
+    ],
+    "outputs": "data/mri_qc/review/qc_A.zip, qc_B.zip (reading packages), results/mri_dl/qc_key.csv (code to subject and mask, kept away from the readers), later results/mri_dl/amendment8_partB.json",
+    "code": "src/mri_amend8.py (steps qc_build, qc_analyse)"
+  },
+  "scope": "exploratory; amendments 1-7 and their registered judgements stay as they are. Whatever the results, they are reported and no further analysis is added for this paper."
+}

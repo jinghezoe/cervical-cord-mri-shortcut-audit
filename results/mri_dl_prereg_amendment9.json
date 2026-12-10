@@ -1,0 +1,24 @@
+{
+  "title": "Amendment 9: group-averaged Grad-CAM maps for display",
+  "date_written": "2026-12-10",
+  "status": "Written and hashed before any model for this amendment was trained; deposited in the public repository before the computation.",
+  "type": "Display only. No decision rule; no estimate from this amendment enters any prespecified judgement.",
+  "rationale": "The earlier figure showed Grad-CAM for one patient with SCI and one control. A single example can be unrepresentative. Group-averaged maps over all held-out subjects show the typical spatial pattern without selecting individuals.",
+  "models": {
+    "description": "Refit, for display, the four cross-validation models of repeat index 0 for the original image condition, with the code, folds and seeds of the main protocol (folds: StratifiedGroupKFold(4, shuffle=True, random_state=SEED + 0); training seed SEED + fold).",
+    "tasks": ["sci_control", "sci_csm"],
+    "condition": "original",
+    "note": "Training on Apple MPS is not bitwise reproducible, so the refitted models may differ slightly from those of the main cross-validation run. Model weights of the main run were not stored."
+  },
+  "maps": {
+    "method": "Grad-CAM on layer4 of ResNet-18, gradient of the subject logit, ReLU, bilinear upsampling to 192 x 128, computed for every held-out subject and each of its seven slices; each subject's map normalised to sum 1 over its seven slices.",
+    "averaging": "Mean map per group (SCI and control for sci_control; SCI and CSM for sci_csm) on the midline slice and averaged over the seven slices, together with the group mean of the input images on the same slice. Crops are centred on the cord, so the averaging is approximate in anatomy.",
+    "hardware_row_profile": "Mean Grad-CAM share per image row for subjects with and without hardware, plotted against the row position, with the rows covered by hardware levels in at least half of the hardware-positive subjects marked."
+  },
+  "fidelity_check": {
+    "description": "Descriptive only. Spearman correlation between the refitted held-out logits and the logits of repeat 0 in results/mri_dl/oof_predictions.csv, and between the refitted per-subject Grad-CAM share in hardware-level rows and results/mri_dl/gradcam.csv, per task.",
+    "reporting": "Both correlations are reported in the figure legend or supplementary text whatever their value."
+  },
+  "outputs": ["results/mri_dl/gradcam_group_maps.npz", "results/mri_dl/gradcam_group_fidelity.json"],
+  "use_in_manuscript": "A panel in Figure 2 labelled as refitted for display; all numbers in the text continue to come from the main cross-validation run."
+}

@@ -1,0 +1,63 @@
+blinded_code,subject,folder,group,hardware_visual,hardware_levels_visual,confidence,note
+R01,SCI_42,42_SCI_ProcData,SCI,1,C4-C7,high,bilateral lateral dark blobs C4-C7
+R02,Control_18,18_C_ProcData,Control,0,,high,
+R03,Control_87,87_C_ProcData,Control,0,,high,
+R04,CSM_96,96_MY_ProcData,CSM,0,,high,
+R05,SCI_31,31_SCI_ProcData,SCI,0,,low,lateral upper-cervical dark structures read as normal anatomy
+R06,CSM_104,104_MY_ProcData,CSM,0,,high,
+R07,CSM_27,27_MY_ProcData,CSM,1,C1-C3,high,bilateral black rectangles at +-14 mm C1-C3 on T1 and T2
+R08,SCI_44,44_SCI_ProcData,SCI,1,C4-T1,high,dark blobs both sides C4-T1 on T1 and T2
+R09,CSM_14,14_MY_ProcData,CSM,0,,high,
+R10,CSM_40,40_MY_ProcData,CSM,0,,high,
+R12,CSM_09,09_MY_ProcData,CSM,0,,high,
+R13,CSM_43,43_MY_ProcData,CSM,1,C3-C6,medium,dark rectangles at +-14 mm C3-C6 on T1 and T2
+R14,Control_52,52_C_ProcData,Control,0,,high,
+R15,SCI_30,30_SCI_ProcData,SCI,1,C4-C7,high,bilateral dark blobs C4-C7
+R16,CSM_04,04_MY_ProcData,CSM,0,,medium,vague lateral darkening only
+R17,CSM_45,45_MY_ProcData,CSM,1,C2-C5,medium,lateral dark rectangles C2-C5
+R18,CSM_46,46_MY_ProcData,CSM,1,C3-C6,medium,lateral dark blobs C3-C6 both sides
+R19,CSM_32,32_MY_ProcData,CSM,1,C4-C6,medium,midline vertebral body artifact C4-C6 (anterior fusion pattern)
+R20,CSM_65,65_MY_ProcData,CSM,1,C4-C6,medium,lateral dark rectangles C4-C6
+R21,CSM_05,05_MY_ProcData,CSM,1,C3-C7,medium,lateral dark/bright banding C3-C7 both sides
+R22,SCI_26,26_SCI_ProcData,SCI,1,C4-C7,medium,lateral dark regions C4-C7 both sides
+R23,Control_21,21_C_ProcData,Control,0,,high,
+R24,CSM_89,89_MY_ProcData,CSM,1,C3-C7,high,bilateral lateral black rectangles C3-C7 on T1 and T2
+R25,CSM_06,06_MY_ProcData,CSM,0,,high,
+R26,CSM_97,97_MY_ProcData,CSM,0,,high,
+R27,CSM_71,71_MY_ProcData,CSM,0,,medium,
+R28,Control_28,28_C_ProcData,Control,0,,medium,
+R29,CSM_74,74_MY_ProcData,CSM,1,C3-C7,high,lateral black regions C3-C7 both sides
+R30,SCI_102,102_SCI_ProcData,SCI,1,C3-C6,high,dark blobs C3-C6 lateral and midline
+R31,SCI_25,25_SCI_ProcData,SCI,1,C5-T1,medium,dark lateral regions C5-T1
+R32,CSM_101,101_MY_ProcData,CSM,1,C2-C6,medium,bright pile-up spots lateral C2-C6 and dark signal below
+R33,CSM_34,34_MY_ProcData,CSM,0,,low,signal dropout below C6 resembles coil coverage loss not discrete voids
+R34,CSM_98,98_MY_ProcData,CSM,0,,medium,
+R35,Control_58,58_C_ProcData,Control,0,,high,
+R36,CSM_38,38_MY_ProcData,CSM,1,C3-C6,medium,dark lateral blobs C3-C6 both sides
+R37,CSM_29,29_MY_ProcData,CSM,0,,high,
+R38,Control_92,92_C_ProcData,Control,0,,medium,
+R39,CSM_36,36_MY_ProcData,CSM,0,,medium,
+R40,CSM_41,41_MY_ProcData,CSM,0,,medium,
+R41,SCI_16,16_SCI_ProcData,SCI,1,C3-T1,high,large lateral black regions C3-T1 both sides
+R42,Control_07,07_C_ProcData,Control,0,,high,
+R43,CSM_100,100_MY_ProcData,CSM,0,,high,
+R44,CSM_105,105_MY_ProcData,CSM,0,,high,
+R45,CSM_39,39_MY_ProcData,CSM,1,C4-T1,medium,lateral dark regions C4-T1
+R46,CSM_37,37_MY_ProcData,CSM,1,C2-C7,high,large bilateral black rectangles C2-C7; C5-C6 labels missing
+R47,CSM_94,94_MY_ProcData,CSM,0,,medium,tubular dark structure at +14 mm read as vessel/air
+R48,CSM_84,84_MY_ProcData,CSM,1,C4-C6,high,dark blobs C4-C6 lateral and paramedian
+R49,SCI_81,81_SCI_ProcData,SCI,1,C4-T1,medium,lateral dark regions C4-T1
+R50,SCI_15,15_SCI_ProcData,SCI,0,,medium,
+R51,Control_57,57_C_ProcData,Control,0,,high,
+R52,CSM_12,12_MY_ProcData,CSM,1,C3-T1,medium,dark lateral regions C3-T1 at -14/+14 mm
+R53,CSM_103,103_MY_ProcData,CSM,0,,medium,vertebral labels broken (only two labels in cord); no visible voids
+R54,SCI_90,90_SCI_ProcData,SCI,1,C4-T1,medium,dark lateral regions C4-T1
+R55,CSM_93,93_MY_ProcData,CSM,1,C3-C7,high,bilateral black rectangles C3-C7
+R56,CSM_91,91_MY_ProcData,CSM,1,C4-T1,medium,appears identical to R54 (possible duplicate scan)
+R57,CSM_79,79_MY_ProcData,CSM,1,C3-C7,high,bilateral black rectangles C3-C7 at -14 and +22 mm
+R58,Control_22,22_C_ProcData,Control,0,,medium,
+R59,Control_66,66_C_ProcData,Control,0,,medium,
+R60,Control_24,24_C_ProcData,Control,0,,high,
+R61,SCI_95,95_SCI_ProcData,SCI,1,C3-C7,high,large bilateral black rectangles C3-C7
+R62,CSM_61,61_MY_ProcData,CSM,0,,medium,
+R63,CSM_35,35_MY_ProcData,CSM,1,C2-T1,medium,diffuse signal loss and bright pile-up spots C2-C6 lateral; poor image quality

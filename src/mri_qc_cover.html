@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cord mask review __PKG__: instructions / 脊髓掩膜评估 __PKG__：说明</title>
+<style>
+  body { margin:0 auto; max-width:820px; padding:20px 16px 40px; font:15px/1.55 Arial, Helvetica, "PingFang SC", "Microsoft YaHei", sans-serif; color:#111; background:#fff; }
+  h1 { font-size:20px; } h2 { font-size:16px; margin-top:22px; }
+  table { border-collapse:collapse; width:100%; } td, th { border:1px solid #bbb; padding:6px 8px; vertical-align:top; text-align:left; }
+  .zh { color:#333; }
+</style>
+</head>
+<body>
+<h1>Cord mask review, package __PKG__ / 脊髓掩膜评估，阅片包 __PKG__</h1>
+<p>Thank you for your help. There are __N__ images. Each image shows one spinal cord segmentation mask (yellow outline) on sagittal T2 slices of a cervical spine MRI. The masks come from more than one segmentation method; please rate each image on its own. Reading time is about 15–30 seconds per image.</p>
+<p class="zh">感谢帮忙。共 __N__ 张图。每张图在颈椎 MRI 的矢状位 T2 上显示一个脊髓分割掩膜（黄色轮廓）。掩膜来自不止一种分割方法，请对每张图单独评分。每张约 15–30 秒。</p>
+
+<h2>What each image shows / 图像内容</h2>
+<p>Four panels, superior at the top and anterior on the left: (1) the slice through the cord centre without outline, for reference; (2)–(4) the outline on the slices 2.4 mm to one side, at the centre and 2.4 mm to the other side.</p>
+<p class="zh">四个面板，上方为头侧，左侧为前方：(1) 脊髓中心层面，无轮廓，供参考；(2)–(4) 分别为偏一侧 2.4 mm、中心、偏另一侧 2.4 mm 层面上的轮廓。</p>
+
+<h2>Boundary accuracy (one choice) / 边界准确度（单选）</h2>
+<table>
+<tr><th>Score</th><th>Definition</th><th>定义</th></tr>
+<tr><td>4</td><td>The outline follows the cord boundary throughout the covered length.</td><td>在覆盖范围内全程贴合脊髓边界。</td></tr>
+<tr><td>3</td><td>Minor local deviations that would not change cord area noticeably.</td><td>局部轻微偏差，不会明显改变脊髓面积。</td></tr>
+<tr><td>2</td><td>Clear errors (leak into CSF or tissue, or missed cord) over at most two vertebral levels.</td><td>明显错误（漏到脑脊液或其他组织，或漏掉脊髓），范围不超过两个椎体节段。</td></tr>
+<tr><td>1</td><td>Errors over more than two vertebral levels, or the mask is unusable.</td><td>错误超过两个椎体节段，或掩膜不可用。</td></tr>
+</table>
+<p>Give the score for the part of the cord that the outline covers. If the outline leaves out a stretch of cervical cord (a gap, or a segment missing above or below), tick <b>M</b> in addition.</p>
+<p class="zh">评分只针对轮廓覆盖到的那段脊髓。如果轮廓漏掉了一段颈髓（中间断开，或上方、下方缺一段），另外勾选 <b>M</b>。</p>
+
+<h2>Errors seen (any number) / 所见错误（可多选）</h2>
+<table>
+<tr><th>Key</th><th>Error</th><th>错误</th></tr>
+<tr><td>O</td><td>Includes CSF or tissue outside the cord</td><td>包含脑脊液或脊髓外组织</td></tr>
+<tr><td>M</td><td>Misses part of the cord, including a gap or a missing segment above or below</td><td>漏掉部分脊髓，包括中间断开或上方、下方缺一段</td></tr>
+<tr><td>J</td><td>Jagged or step-like edge along the cord</td><td>沿脊髓的边缘锯齿状或台阶状</td></tr>
+<tr><td>H</td><td>The error is at or next to hardware</td><td>错误位于内固定处或其旁</td></tr>
+</table>
+
+<h2>How to work / 操作</h2>
+<p>Keys 4 / 3 / 2 / 1 set the score, O / M / J / H toggle the error flags, Enter goes to the next unrated image, and the arrow keys move back and forth. Progress is saved in the browser, and a CSV backup downloads every 25 images. When you have finished, click <b>Export CSV</b> and send the CSV file back. Please do not discuss the images with the other reader.</p>
+<p class="zh">按 4 / 3 / 2 / 1 评分，O / M / J / H 勾选或取消错误类型，Enter 跳到下一张未评分的图，左右方向键前后翻页。进度保存在浏览器里，每评 25 张会自动下载一份 CSV 备份。全部完成后点 <b>Export CSV 导出</b>，把 CSV 文件发回即可。请不要和另一位阅片者讨论这些图像。</p>
+</body>
+</html>

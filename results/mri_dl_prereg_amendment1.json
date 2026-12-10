@@ -1,0 +1,14 @@
+{
+  "title": "Amendment 1 to results/mri_dl_prereg.json: constant fill value for altered inputs",
+  "date": "2026-11-12",
+  "parent_protocol_sha256": "425682af8f32ee438581cc591a5e10b0e43b82e3387f8694493428cfedf15976",
+  "status": "written after the pre-specified run had finished and its results had been seen; all analyses under this amendment are exploratory",
+  "reason": "The protocol filled masked regions with the slice mean. The slice mean is a whole-slice statistic: on its own it separated SCI from controls with AUROC 0.77 (mean over slices; 0.80 midline slice) and SCI from CSM with 0.73, because metal signal voids and overall scan brightness change it. In the cord_only condition the whole background takes this value, and in hardware_masked the band does, so these two conditions (and to a small degree cord_removed) could carry hardware or scan information through the fill value.",
+  "change": "Repeat hardware_masked, cord_removed and cord_only with a constant fill value of 0 (equal to the zero padding outside the field of view), named hardware_masked_const, cord_removed_const and cord_only_const. Everything else (subjects, folds, seeds, model, training, metrics, bootstrap) is unchanged. Occlusion and Grad-CAM are not repeated.",
+  "remaining_known_leaks": [
+    "per-subject intensity scaling uses percentiles of the whole crop, so the scale of the cord-only image still depends on the rest of the image",
+    "the outline of the dilated cord mask is visible in cord_only and cord_removed; mask shape reflects cord size and also segmentation behaviour near metal",
+    "the masked band position may still differ between groups"
+  ],
+  "reporting": "Pre-specified results are reported as the primary results and are not replaced. The amendment results are reported next to them, labelled exploratory. The pre-specified judgement (H1, H2) does not depend on the fill value of cord_only; H1 uses cord_removed, whose fill area is small."
+}

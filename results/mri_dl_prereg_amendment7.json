@@ -1,0 +1,28 @@
+{
+  "title": "Amendment 7 (exploratory): level-wise tabular cord features recomputed in the uniform re-segmentation masks",
+  "date": "2026-11-15",
+  "status": "written before any tabular feature was computed in the re-segmentation masks; the masks themselves (amendment 3) and all earlier tabular results are already known",
+  "parent_protocol_sha256": "425682af8f32ee438581cc591a5e10b0e43b82e3387f8694493428cfedf15976",
+  "amendment3_sha256": "ae33f9507d0e74e93c9885f5802d6f67e823b9a4bc125945d2f1bb469692cbda",
+  "reason": "The level-wise tabular features (cross-sectional area, relative T2 signal, T2 heterogeneity, relative T1/T2 ratio; src/mri_phenotype.py) and their hardware-aware nested cross-validation (src/mri_cv_v2.py, results/mri_hardware_sensitivity_v2.json) were computed inside the dataset's cord masks. Amendment 3 showed that the dataset masks carry group information of their own (roughness). This amendment asks whether the tabular conclusions depend on those masks.",
+  "features": {
+    "mask": "amendment 3 masks (results/mri_dl/reseg/<subject>_seg.nii.gz, SCT 7.3 sct_deepseg spinalcord, T2 only), thresholded at 0.5, no manual correction",
+    "levels": "vertebral level of each axial slice = the most frequent non-zero label of the dataset's labelled cord mask (KMK_seg_T2space_labeled.nii) on that slice; re-segmentation voxels on slices without any dataset label are not assigned to a level and are excluded",
+    "descriptors": "exactly the code of src/mri_phenotype.level_features (same valid-voxel rule t1 > 0 and t2 > 0, same >= 50% valid fraction and >= 30 voxel rule, same four descriptors and global measures), with the re-segmentation mask in place of the dataset mask",
+    "subjects": "the same 99 subjects and the same level range C1-T2 as results/mri_level_features.csv"
+  },
+  "analysis": {
+    "pipeline": "src/mri_cv_v2.py unchanged in content (norms inside the pipeline, logistic regression as fixed primary learner, outer 5-fold x 5 repeats seed 20261018, inner 3-fold grid search, 1000 patient bootstrap resamples seed 20261019, hardware levels +-1 masked, remote-level negative control). Run once on the dataset-mask features (reproduction check: must equal results/mri_hardware_sensitivity_v2.json to 3 decimals) and once on the re-segmentation features, with a threading backend so that both runs use the in-memory features",
+    "tasks": "SCI vs control, CSM vs control, SCI vs CSM, SCI vs CSM without CSM_91",
+    "paired_contrasts": "for every task, condition and feature set: dataset-mask minus re-segmentation AUROC (logistic regression), 95% CI from the same 1000 bootstrap resamples applied to both runs' out-of-fold scores",
+    "csa_only": "univariable AUROC of mean cross-sectional area over C1-T2 and of the minimum level-wise CSA z-score (norms from all controls, descriptive) for each task on both mask sets"
+  },
+  "rules": [
+    "T1 (mask dependence of the original tabular result): for SCI vs CSM, original/level_raw, |dataset minus re-segmentation| >= 0.10 with the paired CI excluding 0 -> the original tabular SCI-vs-CSM discrimination depends on the dataset masks",
+    "T2 (robustness of the hardware conclusion): for SCI vs CSM, masked/level_raw and masked/normative_deviation on re-segmentation features both <= 0.65 -> the conclusion that masked tabular features separate SCI from CSM at about chance does not depend on the dataset masks; if either is >= 0.70 with lower bound > 0.55 -> the conclusion depends on the masks and is reported as such",
+    "T3 (SCI vs control after masking): masked/level_raw on re-segmentation features reported against the dataset value; a drop of >= 0.10 with the paired CI excluding 0 is reported as part of the masked SCI-vs-control discrimination coming from the dataset masks",
+    "anything else is reported descriptively; this amendment is exploratory and does not change any primary judgement"
+  ],
+  "outputs": "results/mri_reseg_level_features.csv, results/mri_reseg_global_features.csv, results/mri_tabular_reseg.json",
+  "code": "src/mri_tabular_reseg.py"
+}

@@ -1,0 +1,78 @@
+{
+  "title": "Does a convolutional network reading cervical T2 MRI separate SCI from controls and from CSM through spinal hardware?",
+  "version": "1.0",
+  "date": "2026-11-12",
+  "status": "frozen before any network was trained; only input preparation (src/mri_dl_data.py) had been run and five subjects' crops viewed to check field of view; no model output had been seen",
+  "background": {
+    "dataset": "Sharafi & Koch 2024 Mendeley instrumented spinal cord MRI dataset (data/mri_mendeley), multi-spectral 3D FSE T2, 1.2 x 1.25 x 1.25 mm",
+    "prior_tabular_result": "Hardware flags alone gave AUROC 0.917 (SCI vs control) and 0.676 (SCI vs CSM); after masking hardware levels +-1, logistic regression on level-wise and deviation features was near chance for SCI vs CSM (0.479, 0.527) while masked global features (0.686) and some other learners (up to 0.706) kept modest discrimination (docs/paper_draft_eval_en_keys.md section 4.4, Table 2).",
+    "question": "Whether a network that reads the images directly also depends on spinal instrumentation, and whether any discrimination remains when instrumented levels or the area outside the cord are removed."
+  },
+  "sample": {
+    "inclusion": "subjects in results/mri_hardware_levels.csv with a usable vertebral label file (labels <= 19)",
+    "expected_n": {"Control": 50, "CSM": 37, "SCI": 12},
+    "hardware_reference": "blinded two-radiologist visual read (results/mri_hardware_visual_reads.csv): SCI 10/12, CSM 19/37 analysed, controls 0/12 read, the other 38 controls assumed hardware-free",
+    "possible_duplicate": "SCI_90 and CSM_91 (suspected duplicate scan) are always placed in the same fold; sensitivity analysis drops CSM_91"
+  },
+  "inputs": {
+    "source": "MAVT2N4.nii (T2), cord mask KMK_seg_T2space.nii, vertebral labels KMK_seg_T2space_labeled.nii",
+    "slices": "seven sagittal slices per subject at -18, -12, -6, 0, +6, +12, +18 mm from the cord centre (covers cord and the paravertebral region of lateral-mass screws and rods)",
+    "crop": "192 cranio-caudal x 128 antero-posterior voxels (240 x 160 mm), centred on the cord; zero padded outside the field of view",
+    "intensity": "per subject, 1st-99.5th percentile of the crop mapped to [0, 1]; replicated to three channels and normalised with ImageNet statistics",
+    "level_bands": "cranio-caudal extent of each vertebral level taken from the labelled cord mask",
+    "field_of_view_choice": "offsets and crop size were fixed after viewing five subjects (SCI_42, SCI_31, CSM_89, CSM_04, Control_18) to confirm that cord, vertebrae and paravertebral hardware lie inside the crop"
+  },
+  "conditions": {
+    "original": "unaltered crops",
+    "hardware_masked": "rows of hardware levels +-1 vertebral level set to the slice mean in all seven slices. Subjects without visible hardware receive a pseudo-hardware level set drawn (seed 20261112) from the hardware level sets of the hardware-positive subjects in the same task, so that the presence of a masked band carries no label information by itself. The band position may still differ between groups when their real hardware sits at different levels.",
+    "cord_removed": "dilated cord mask (2 voxels) set to the slice mean; only vertebrae, hardware and soft tissue remain",
+    "cord_only": "everything outside the dilated cord mask set to the slice mean; residual metal artifact inside the cord remains",
+    "hardware_flag_reference": "non-image reference: AUROC of the binary visual hardware flag"
+  },
+  "tasks": ["SCI vs control", "SCI vs CSM"],
+  "model": {
+    "architecture": "ResNet-18 initialised with ImageNet weights (torchvision IMAGENET1K_V1), single-logit head, all layers fine-tuned",
+    "rationale": "with 12 SCI subjects a pretrained 2D network with fixed hyperparameters is preferred over training a 3D network from scratch; no hyperparameter search, so no inner tuning loop is needed",
+    "training": "each slice is a training sample with its subject label; 15 epochs; batch 32; AdamW lr 1e-4, weight decay 1e-4; cosine learning-rate schedule; binary cross-entropy with positive-class weight = negatives/positives in the training fold",
+    "augmentation": "random affine (translation +-8 px, rotation +-5 degrees, scale 0.9-1.1) and random gamma 0.8-1.25; no flips",
+    "subject_score": "mean of the seven slice logits",
+    "device": "Apple MPS; results are seeded but not bitwise reproducible on MPS, so variation across the five repeats is reported"
+  },
+  "validation": {
+    "scheme": "5 repeats x 4-fold stratified group cross-validation at subject level (seed 20261112 + repeat); every slice of a subject is in the same fold",
+    "training_seed": "20261112 + 100 * repeat + fold",
+    "metric_primary": "subject-level AUROC of out-of-fold scores, computed per repeat and averaged over repeats",
+    "metric_secondary": "balanced accuracy at logit 0, sensitivity, specificity",
+    "uncertainty": "95% CI from 2000 subject-level bootstrap resamples stratified by class (seed 20261113); in each resample the AUROC is averaged over the five repeats",
+    "paired_contrasts": "original minus hardware_masked, original minus cord_removed, original minus cord_only; same bootstrap resamples"
+  },
+  "attention_analysis": {
+    "occlusion_by_level": "original condition, every out-of-fold prediction in every repeat: for each vertebral level, the level's rows in all seven slices are set to the slice mean and the drop in subject logit (towards the positive class) is recorded. Hardware share = positive drop at hardware levels / positive drop over all levels; expected share = number of hardware levels / number of levels present. Reported for hardware-positive subjects as mean observed share, mean expected share and mean ratio, with subject-bootstrap 95% CI.",
+    "grad_cam": "original condition, repeat 1, final residual block: fraction of positive Grad-CAM mass inside hardware-level rows and inside the dilated cord mask, each compared with the area fraction of that region; hardware-positive subjects only",
+    "primary_attention_metric": "occlusion hardware share ratio in SCI vs control"
+  },
+  "decision_rules": {
+    "stop_rule": "if the original-condition SCI vs control AUROC is below 0.70, the network is considered not to have learned the task; H2 and the attention analysis are then reported descriptively and not interpreted, and no retuning is done",
+    "H1_signal_outside_cord": "SCI vs control cord_removed AUROC >= 0.80 with 95% CI lower bound > 0.60",
+    "H2_hardware_dependence": "SCI vs control: original minus hardware_masked AUROC >= 0.10 with paired 95% CI excluding 0, OR occlusion hardware share ratio with 95% CI lower bound > 1",
+    "judgement": "both H1 and H2 met: consistent with reliance on hardware-related information; one met: partial support; neither: not supported",
+    "H3_residual_signal": "for cord_only (SCI vs control) and hardware_masked (both tasks), a 95% CI lower bound above 0.5 is reported as 'discrimination remains that this analysis cannot attribute to hardware'; it is not to be described as evidence of cord damage, because surgery-related changes, masking position and the suspected duplicate scan are not excluded",
+    "no_post_hoc_changes": "any run not listed here is labelled exploratory"
+  },
+  "sensitivity": [
+    "SCI vs CSM evaluated without CSM_91 (same out-of-fold predictions)",
+    "SCI vs CSM restricted to hardware-positive subjects (10 SCI, 19 CSM; same out-of-fold predictions)"
+  ],
+  "boundaries_of_conclusion": [
+    "12 SCI subjects from one centre and one scanner: CIs are wide and no external validation is possible",
+    "every SCI participant had surgery; hardware, laminectomy and other postoperative changes cannot be separated from injury",
+    "masking hardware levels also removes the injured level in most SCI participants, so a drop after masking is compatible with both shortcut use and loss of lesion information",
+    "masked images are not missing at random: band position and residual artifacts outside the band may still carry information",
+    "38 of 50 controls were not read for hardware and are assumed hardware-free",
+    "results describe this dataset and this model family; they do not establish what any other network or radiomic pipeline uses"
+  ],
+  "outputs": {
+    "code": ["src/mri_dl_data.py", "src/mri_dl_train.py", "src/mri_dl_analyse.py", "src/mri_dl_figures.py"],
+    "results": "results/mri_dl/ (oof_predictions.csv, occlusion.csv, gradcam.csv, mri_dl_results.json, figures)"
+  }
+}
